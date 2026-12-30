@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.matr1x.voicelab.native</string>
+<key>CFBundleExecutable</key><string>Lab</string>
+<key>CFBundleName</key><string>Matr1X Voice Lab</string>
+<key>CFBundleDisplayName</key><string>Matr1X Voice Lab</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>Lab.icns</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>2.1.0</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>录音用于语音转写。Large V3 和 Turbo 在本机处理，选择 DeepSeek ASR 时会上传音频。</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>

@@ -1,0 +1,10 @@
+# Matr1X Voice Lab 2.1.0 · 测试版
+
+`./build.sh` 从 1.0.1 `../build/out/Matr1X Voice Lab.app` 克隆独立 runtime、模型和图标，移除网页和 HTTP 服务，替换入口并本机签名。需要本机签名配置；运行时不需要旧版。构建前退出原生测试版。输出 `out/Matr1X Voice Lab.app`，不替换已安装应用。
+
+- `Native.swift` SwiftUI 窗口；`Session.swift` 管理录音、整段复核、回放、纠错、标点与自定义规则。`Audio.swift` AVAudioEngine 采集，单声道 16 kHz、最长 120 秒，停顿或强制切分。
+- `Core.swift` 通过 Pipe 写 JSON 行 + WAV 字节，按换行读取响应。`engine.py` 不监听端口，复用上一级 Lab 的识别与纠错模块。`--check` 仅用于开发者提供的合成测试文件，不在录音时运行。
+- 新版设置独立，旧版规则通过 JSON 导出后导入；DeepSeek Key 需自行在原生版存入专用钥匙串项，不读取旧版密钥。仅本地模型限定中英文；云端整段音频和云端单句文字分别确认。诊断仅本次会话最近 5 次；清空转写与清空诊断独立。
+- 「接入设置」→ DeepSeek API：用 `GET /user/balance` 验证后保存，失败不覆盖旧密钥；重新启动显示待验证，不自动联网。不能把账户可用等同于 ASR 成功。
+- 「接入 Hermes 听写」默认关闭。用户开启后只改默认 Hermes 配置的 STT，注册 `matr1xvoicelab`，跟随应用当前模型并随切换自动同步；切本地模型立即重写命令，切 DeepSeek 需确认（整段上传云端、按量计费、要有效 Key）。DeepSeek 接入后每次 Hermes 听写都上传音频。不套用实验替换规则，VAD 2.0、简体、智能标点。关闭恢复之前的 provider；移动或卸载前先关闭。`bash verify-route.sh` 在临时 HERMES_HOME 跑合成音频测试。
+- 后端测试：`../.venv/bin/python -I -B test_engine.py -v`。Swift 规则测试：`swiftc Core.swift Checks.swift -o "$TMPDIR/lab-check" && "$TMPDIR/lab-check"`。真人麦克风测试需用户自行授权。
