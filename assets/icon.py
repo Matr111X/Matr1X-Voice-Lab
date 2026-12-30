@@ -1,13 +1,6 @@
 #!/usr/bin/env python3
-"""Matr1X Voice Lab app icon.
-
-Graphite squircle, approved M1X master mark (5° lean, D-style 1) in champagne gold,
-with a five-bar 5°-slanted equaliser underneath — the "voice" cue in the mark's own
-angle language. Master is icon.svg (1024); this script rasterises it at every
-iconset size straight from the vector (Chrome headless) and wraps it with iconutil.
-
-    python3 icon.py            # rewrite Lab.icns (next to icon.svg)
-"""
+"""Render approved C-80-up12 app and square menu assets with Chrome and Pillow."""
+from PIL import Image
 import pathlib, shutil, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -39,15 +32,23 @@ def raster(svg_text: str, size: int, out_png: pathlib.Path):
 
 
 def main():
-    svg_text = SRC.read_text()
-    shutil.rmtree(ICONSET, ignore_errors=True)
-    ICONSET.mkdir(parents=True)
-    for name, size in ENTRIES.items():
-        raster(svg_text, size, ICONSET / name)
-    subprocess.run(["iconutil", "-c", "icns", str(ICONSET), "-o", str(OUT)], check=True)
-    shutil.rmtree(ICONSET, ignore_errors=True)
-    print("icon ok:", OUT, OUT.stat().st_size)
-
-
-if __name__ == "__main__":
-    main()
+    ICONSET.mkdir()
+    for name in ('icon','menubar'):
+        path = ICONSET / (name+'.png')
+        raster((HERE/(name+'.svg')).read_text(),1024,path)
+        with Image.open(path) as image:
+            im=image.convert('RGBA')
+        path.unlink()
+        assert im.size==(1024,1024) and im.getpixel((0,0))[3]==0
+        if name=='icon':
+            for filename,size in ENTRIES.items():
+                im.resize((size,size), Image.Resampling.LANCZOS).save(ICONSET/filename)
+        else:
+            mask=im.getchannel('A').resize((44,44),Image.Resampling.LANCZOS)
+            assert mask.getextrema()==(0,255)
+            white=Image.new('RGBA',(44,44),'white')
+            white.putalpha(mask)
+            white.save(HERE.parent/'menubar-icon-44.png',dpi=(144,144))
+    subprocess.run(['iconutil','-c','icns',str(ICONSET),'-o',str(OUT)],check=True)
+    shutil.rmtree(ICONSET)
+if __name__=='__main__':main()

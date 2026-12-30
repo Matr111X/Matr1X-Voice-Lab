@@ -14,7 +14,7 @@ cp assets/Lab.icns "$p/Contents/Resources/Lab.icns"
 cp Info.plist "$p/Contents/Info.plist"
 cp "$stage/Lab" "$p/Contents/MacOS/Lab"
 cp engine.py route.py engine_daemon.py ../{context_lab,stream_worker,deepseek_asr,human_voice,script_forms,phonetics,punctuation}.py "$r/"
-cp menubar-icon-36.png "$p/Contents/Resources/menubar-icon.png"
+cp menubar-icon-44.png "$p/Contents/Resources/menubar-icon.png"
 id=$(tr -d '\n' < signer.sha1)
 [[ $id =~ ^[A-F0-9]{40}$ ]]
 codesign -f -s "$id" --timestamp=none "$p"

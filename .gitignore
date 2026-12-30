@@ -2,4 +2,5 @@ out/
 *.dmg
 signer.sha1
 .DS_Store
+.published-commit
 base/

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Voice Lab 自动发布：检测到新 commit 就 build + 打 dmg + 上传 GitHub release。
 # 配合 cronjob 定时调用；也可手动 ./release.sh 强制发布当前 HEAD。
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"
 
 MARK=".published-commit"
@@ -31,7 +31,7 @@ rm -rf "$STAGE"
 
 # 3) 上传（覆盖 release 里的旧 dmg）
 echo "--- 上传 GitHub release ---"
-gh release upload v2.1.0 "Matr1X Voice Lab 2.1.0.dmg" --clobber 2>&1 | tail -1
+gh release upload v2.1.0 "Matr1X Voice Lab 2.1.0.dmg" --clobber
 
 # 4) 标记已发布
 echo "$CUR" > "$MARK"
