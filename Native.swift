@@ -57,7 +57,7 @@ struct Desk:View {
  var title:String {["转写","替换规则","诊断","设置"][tab]}
  var body:some View {
   HStack(spacing:0){
-   sidebar
+   sidebar.frame(width:220)
    Divider().overlay(Color.white.opacity(0.07))
    content
   }
@@ -75,8 +75,8 @@ struct Desk:View {
       Image(nsImage:logoWhite()).resizable().frame(width:20,height:20)
      }.frame(width:30,height:30).overlay(RoundedRectangle(cornerRadius:7).strokeBorder(Color.white.opacity(0.07)))
      VStack(alignment:.leading,spacing:1){
-      Text("Matr1X").font(.system(size:14,weight:.bold,design:.rounded)).foregroundStyle(.white)
-      Text("Voice Lab").font(.system(size:11,weight:.medium,design:.rounded)).foregroundStyle(gold)
+      Text("Matr1X").font(.system(size:15,weight:.bold,design:.rounded)).foregroundStyle(.white)
+      Text("Voice Lab").font(.system(size:12,weight:.medium,design:.rounded)).foregroundStyle(gold)
      }
     }.contentShape(Rectangle())
    }.buttonStyle(.plain)
@@ -91,14 +91,13 @@ struct Desk:View {
    .padding(.horizontal,8).padding(.vertical,10)
    Spacer(minLength:0)
   }
-  .frame(width:150)
   .background(Color(red:0.093,green:0.093,blue:0.093))
  }
  func navItem(_ t:String,_ i:Int,_ icon:String)->some View {
   Button{tab=i}label:{
    HStack(spacing:9){
-    Image(systemName:icon).font(.system(size:14)).frame(width:18)
-    Text(t).font(.system(size:14,weight:tab==i ? .semibold:.regular))
+    Image(systemName:icon).font(.system(size:15)).frame(width:18)
+    Text(t).font(.system(size:15,weight:tab==i ? .semibold:.regular))
    }
    .foregroundStyle(tab==i ? gold:Color(white:0.62))
    .frame(maxWidth:.infinity,alignment:.leading)
@@ -109,7 +108,7 @@ struct Desk:View {
  }
  @ViewBuilder var content:some View {
   if tab == 0 {
-   studio.frame(maxWidth:720).frame(maxWidth:.infinity)
+   studio
   } else {
    ScrollView{
     Group{if tab==1 {rules}else if tab==2 {diagnostics}else{settings}}
@@ -121,14 +120,14 @@ struct Desk:View {
  }
  func groupCard(_ title:String,@ViewBuilder _ c:()->some View)->some View {
   VStack(alignment:.leading,spacing:0){
-   Text(title).font(.system(size:13,weight:.semibold)).foregroundStyle(gold).padding(.horizontal,16).padding(.vertical,12)
+   Text(title).font(.system(size:14,weight:.semibold)).foregroundStyle(gold).padding(.horizontal,16).padding(.vertical,12)
    Divider().overlay(Color.white.opacity(0.05))
    c()
   }
   .background(panelL,in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).strokeBorder(Color.white.opacity(0.06)))
  }
  func row(_ label:String,@ViewBuilder _ c:()->some View)->some View {
-  HStack{Text(label).font(.system(size:14)).foregroundStyle(Color(red:0.84,green:0.82,blue:0.78));Spacer();c()}.padding(.horizontal,16).padding(.vertical,12)
+  HStack{Text(label).font(.system(size:15)).foregroundStyle(Color(red:0.84,green:0.82,blue:0.78));Spacer();c()}.padding(.horizontal,16).padding(.vertical,12)
  }
  func sep()->some View {Divider().overlay(Color.white.opacity(0.04)).padding(.leading,18)}
  func subButton(_ t:String,_ act:@escaping ()->Void)->some View {
@@ -143,7 +142,7 @@ struct Desk:View {
     Spacer(minLength:0)
     VStack(spacing:14){
      Image(systemName:"tray.and.arrow.down").font(.system(size:36)).foregroundStyle(gold)
-     Text("需要先下载语音模型").font(.system(size:17,weight:.medium)).foregroundStyle(.white)
+     Text("需要先下载语音模型").font(.system(size:18,weight:.medium)).foregroundStyle(.white)
      VStack(alignment:.leading,spacing:8){
       ForEach(ModelManager.modelInfo,id:\.key){m in
        HStack(spacing:8){
@@ -189,7 +188,7 @@ struct Desk:View {
     }.padding(.horizontal,40)
     Spacer(minLength:0)
    } else {
-   Spacer(minLength:0)
+   Spacer(minLength:20)
    Button{if s.recording{s.stop()}else{s.start()}}label:{
     VStack(spacing:0){
      ZStack{
@@ -198,18 +197,19 @@ struct Desk:View {
       Image(systemName:s.recording ? "stop.fill":"mic.fill").font(.system(size:28,weight:.medium)).foregroundStyle(.black)
      }
      .contentShape(Circle())
-     Text(s.recording ? "停止录音":"开始录音").font(.system(size:18,weight:.medium)).foregroundStyle(.white).padding(.top,14)
+     Text(s.recording ? "停止录音":"开始录音").font(.system(size:19,weight:.medium)).foregroundStyle(.white).padding(.top,14)
     }.contentShape(Rectangle())
    }.buttonStyle(.plain).disabled(s.busy && !s.recording).onHover{hoverMic=$0}
-   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity).frame(minHeight:50,maxHeight:90).padding(.horizontal,32).padding(.top,22)
-   Text(String(format:"%02d:%02d.%d s",Int(s.seconds)/60,Int(s.seconds)%60,Int(s.seconds*10)%10)).monospacedDigit().font(.system(size:17)).foregroundStyle(Color(white:0.55)).padding(.top,14)
-   Spacer(minLength:0)
+   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity).aspectRatio(1.618,contentMode:.fit).padding(.horizontal,32).padding(.top,22)
+   Text(String(format:"%02d:%02d.%d s",Int(s.seconds)/60,Int(s.seconds)%60,Int(s.seconds*10)%10)).monospacedDigit().font(.system(size:18)).foregroundStyle(Color(white:0.55)).padding(.top,14)
+   Spacer(minLength:24)
    HStack(spacing:16){
-    VStack(alignment:.leading,spacing:0){HStack{Text("识别原文").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.75));Spacer();Button("测试本句"){s.process(requestCloud:true)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(hoverTest ? gold:Color(white:0.62)).disabled(s.busy || s.raw.isEmpty || s.mode=="off").onHover{hoverTest=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));TextEditor(text:Binding(get:{s.raw},set:{s.edit($0)})).font(.system(size:18)).scrollContentBackground(.hidden).disabled(s.busy).padding(.horizontal,12).padding(.bottom,10).frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.raw.isEmpty{Text("录音后显示识别文本").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
+    VStack(alignment:.leading,spacing:0){HStack{Text("识别原文").font(.system(size:15,weight:.medium)).foregroundStyle(Color(white:0.75));Spacer();Button("测试本句"){s.process(requestCloud:true)}.buttonStyle(.plain).font(.system(size:14)).foregroundStyle(hoverTest ? gold:Color(white:0.62)).disabled(s.busy || s.raw.isEmpty || s.mode=="off").onHover{hoverTest=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));TextEditor(text:Binding(get:{s.raw},set:{s.edit($0)})).font(.system(size:19)).scrollContentBackground(.hidden).disabled(s.busy).padding(.horizontal,12).padding(.bottom,10).frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.raw.isEmpty{Text("录音后显示识别文本").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
      .background(panelL,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(Color.white.opacity(0.06)))
-    VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(hoverCopy ? gold:Color(white:0.62)).disabled(s.output.isEmpty).onHover{hoverCopy=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:18)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.output.isEmpty{Text("处理后在此显示最终结果").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
+    VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:15,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:14)).foregroundStyle(hoverCopy ? gold:Color(white:0.62)).disabled(s.output.isEmpty).onHover{hoverCopy=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:19)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.output.isEmpty{Text("处理后在此显示最终结果").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
      .background(panelL,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(s.output.isEmpty ? Color.white.opacity(0.06):goldEdge))
-   }.frame(height:150).padding(.horizontal,32).padding(.bottom,24)
+   }.frame(minHeight:120,maxHeight:240).padding(.horizontal,32)
+   Spacer(minLength:20)
    }
   }
  }
@@ -283,7 +283,7 @@ struct Desk:View {
       let ct=Double(d?["completion_tokens"] as? Int ?? 0)
       let req=d?["requests"] as? Int ?? 0
       Text(String(format:"输入 %d · 输出 %d token · %d 次",Int(pt),Int(ct),req)).font(.system(size:12)).foregroundStyle(Color(white:0.7))
-      Text(String(format:"预估费用 ≈ ¥%.4f",pt/1_000_000*1.1 + ct/1_000_000*4.3)).font(.system(size:13,weight:.semibold)).foregroundStyle(gold)
+      Text(String(format:"预估费用 ≈ ¥%.4f",pt/1_000_000*1.1 + ct/1_000_000*4.3)).font(.system(size:14,weight:.semibold)).foregroundStyle(gold)
      }
     }.padding(.horizontal,18).padding(.vertical,11)
     sep()
@@ -376,28 +376,27 @@ struct Waveform:View {
  let recording:Bool
  var body:some View {
   GeometryReader{geo in
-   let n=49
-   let sp:CGFloat=3
-   let barW=max(CGFloat(2.5),(geo.size.width-CGFloat(n-1)*sp)/CGFloat(n))
+   let barW:CGFloat = 7
+   let sp:CGFloat = 3
+   let n = max(10, Int(geo.size.width / (barW + sp)))
    let maxH=geo.size.height
    HStack(spacing:sp){
     ForEach(0..<n,id:\.self){i in
      RoundedRectangle(cornerRadius:barW/2)
       .fill(gold.opacity(recording || !levels.isEmpty ? 1.0:0.35))
-      .frame(width:barW,height:barH(i,maxH))
+      .frame(width:barW,height:barH(i,n,maxH))
     }
    }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.center)
   }
  }
- func barH(_ i:Int,_ maxH:CGFloat)->CGFloat {
-  let n=49
+ func barH(_ i:Int,_ n:Int,_ maxH:CGFloat)->CGFloat {
   let diamond=0.06+0.94*pow(0.85,abs(Double(i)-Double(n-1)/2))
-  if levels.isEmpty { return max(4,CGFloat(diamond)*maxH) }
+  if levels.isEmpty { return max(3,CGFloat(diamond)*maxH) }
   if levels.count < n {
-   if i < levels.count { return max(4,CGFloat(levels[i])*maxH) }
-   if recording { return max(4,CGFloat(diamond)*maxH) }
+   if i < levels.count { return max(3,CGFloat(levels[i])*maxH) }
+   if recording { return max(3,CGFloat(diamond)*maxH) }
    return maxH*0.12
   }
-  return max(4,CGFloat(levels[levels.count-n+i])*maxH)
+  return max(3,CGFloat(levels[levels.count-n+i])*maxH)
  }
 }
