@@ -133,26 +133,47 @@ struct Desk:View {
    if !mm.missingModels.isEmpty {
     Spacer(minLength:0)
     VStack(spacing:14){
-     Image(systemName:"tray.and.arrow.down").font(.system(size:38)).foregroundStyle(gold)
+     Image(systemName:"tray.and.arrow.down").font(.system(size:36)).foregroundStyle(gold)
      Text("需要先下载语音模型").font(.system(size:17,weight:.medium)).foregroundStyle(.white)
-     Text(mm.status).font(.system(size:12)).foregroundStyle(Color(white:0.55)).multilineTextAlignment(.center)
-     VStack(alignment:.leading,spacing:6){
-      Text("下载源").font(.system(size:12)).foregroundStyle(Color(white:0.5))
-      Picker("",selection:$mm.selectedSource){
-       ForEach(0..<ModelManager.sources.count,id:\.self){i in
-        Text(ModelManager.sources[i].name).tag(i)
+     VStack(alignment:.leading,spacing:8){
+      ForEach(ModelManager.modelInfo,id:\.key){m in
+       HStack(spacing:8){
+        Image(systemName:mm.missingModels.contains(m.key) ? "circle" : "checkmark.circle.fill")
+         .font(.system(size:13)).foregroundStyle(mm.missingModels.contains(m.key) ? Color(white:0.4) : gold)
+        Text(m.name).font(.system(size:13)).foregroundStyle(.white)
+        Text((mm.missingModels.contains(m.key) ? "待下载 · " : "已就绪 · ") + m.desc).font(.system(size:11)).foregroundStyle(mm.missingModels.contains(m.key) ? Color(white:0.55) : Color(white:0.4))
+        Spacer()
+        Text(m.size).font(.system(size:11)).monospacedDigit().foregroundStyle(Color(white:0.5))
        }
       }
-      .pickerStyle(.menu)
-      .frame(maxWidth:230)
-      if ModelManager.sources[mm.selectedSource].prefix=="__CUSTOM__" {
-       TextField("镜像前缀，如 https://ghfast.top/",text:$mm.customPrefix)
-        .textFieldStyle(.roundedBorder)
-        .frame(maxWidth:230)
+     }
+     .padding(.horizontal,14).padding(.vertical,12)
+     .background(panelL,in:RoundedRectangle(cornerRadius:10))
+     .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(Color.white.opacity(0.08)))
+     .frame(maxWidth:380)
+     if !mm.downloading {
+      VStack(alignment:.leading,spacing:6){
+       Text("下载源").font(.system(size:12)).foregroundStyle(Color(white:0.5))
+       Picker("",selection:$mm.selectedSource){
+        ForEach(0..<ModelManager.sources.count,id:\.self){i in
+         Text(ModelManager.sources[i].name).tag(i)
+        }
+       }
+       .pickerStyle(.menu)
+       .frame(maxWidth:230)
+       if ModelManager.sources[mm.selectedSource].prefix=="__CUSTOM__" {
+        TextField("镜像前缀，如 https://ghfast.top/",text:$mm.customPrefix)
+         .textFieldStyle(.roundedBorder)
+         .frame(maxWidth:230)
+       }
       }
      }
      if mm.downloading {
-      ProgressView().controlSize(.small).tint(gold)
+      VStack(spacing:8){
+       ProgressView(value:mm.progress).tint(gold).frame(maxWidth:300)
+       Text(mm.stepText.isEmpty ? "准备下载…" : mm.stepText).font(.system(size:12)).foregroundStyle(Color(white:0.6))
+       Text(mm.status).font(.system(size:11)).foregroundStyle(Color(white:0.45))
+      }
      } else {
       goldButton("下载模型"){mm.download()}
      }
