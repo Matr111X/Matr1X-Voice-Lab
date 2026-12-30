@@ -22,3 +22,5 @@
 - `release.sh` 流程：`build.sh` 产出 app（不含模型，约 1.4 GB）→ `hdiutil create -format UDZO` 打 dmg → 上传 release → 标记。
 - 模型包（large-v3 / turbo / qwen / punct）一次性打包上传：`tar -czf` 到 `../release/`；large-v3 压缩后超 2 GB，`split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。
 - Repo：`Matr111X/Matr1X-Voice-Lab`（**public**，release assets 需匿名下载供 ModelManager 拉取）。源码含 `native/` 与 `app/`（引擎 Python 模块）。
+
+<!-- 文档过滤测试 -->
