@@ -16,12 +16,15 @@ func logoWhite()->NSImage {
  if let u=Bundle.main.url(forResource:"logo-white",withExtension:"png"),let img=NSImage(contentsOf:u){return img}
  return NSImage(systemSymbolName:"waveform",accessibilityDescription:"Matr1X Voice Lab") ?? NSImage()
 }
+func appVersion()->String {
+ Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+}
 extension Notification.Name { static let resetWave=Notification.Name("lab.resetWave") }
 @main struct VoiceNative:App {
  @NSApplicationDelegateAdaptor(Delegate.self) var delegate
  var body:some Scene {
   Window("Matr1X Voice Lab",id:"lab"){
-   Desk().focusEffectDisabled().preferredColorScheme(.dark).tint(gold)
+   Desk().focusEffectDisabled().preferredColorScheme(.dark)
   }
   .defaultSize(width:880,height:620)
   .windowStyle(.hiddenTitleBar)
@@ -54,6 +57,7 @@ struct Desk:View {
  @LocalState var hoverTest=false
  @LocalState var hoverCopy=false
  @LocalState var hoverIcon:Int = -1
+ @LocalState var updateStatus=""
  var title:String {["转写","替换规则","诊断","设置"][tab]}
  var body:some View {
   HStack(spacing:0){
@@ -61,7 +65,7 @@ struct Desk:View {
    Divider().overlay(Color.white.opacity(0.07))
    content
   }
-  .frame(minWidth:760,minHeight:540).background(bgMain)
+  .frame(minWidth:871,minHeight:585).background(bgMain)
   .animation(.easeInOut(duration:0.18),value:tab)
   .onReceive(NotificationCenter.default.publisher(for:.resetWave)){_ in s.levels=[] }
   .onAppear{mm.check()}
@@ -90,6 +94,18 @@ struct Desk:View {
    }
    .padding(.horizontal,8).padding(.vertical,10)
    Spacer(minLength:0)
+   VStack(alignment:.leading,spacing:4){
+    Button{Task{await checkUpdate()}}label:{
+     HStack(spacing:6){
+      Text("v\(appVersion())").font(.system(size:12)).foregroundStyle(Color(white:0.5))
+      Text("检查更新").font(.system(size:12)).foregroundStyle(gold)
+     }.contentShape(Rectangle())
+    }.buttonStyle(.plain)
+    if !updateStatus.isEmpty {
+     Text(updateStatus).font(.system(size:11)).foregroundStyle(Color(white:0.5)).lineLimit(2)
+    }
+   }
+   .padding(.horizontal,14).padding(.bottom,14)
   }
   .background(Color(red:0.093,green:0.093,blue:0.093))
  }
@@ -106,6 +122,24 @@ struct Desk:View {
    .contentShape(Rectangle())
   }.buttonStyle(.plain).onHover{hov in hoverIcon = hov ? i : -1}
  }
+ @MainActor func checkUpdate() async {
+  updateStatus = "检查中…"
+  guard let url = URL(string:"https://api.github.com/repos/Matr111X/Matr1X-Voice-Lab/releases/latest") else { updateStatus = "检查失败"; return }
+  do {
+   var req = URLRequest(url:url)
+   req.timeoutInterval = 15
+   let (data,_) = try await URLSession.shared.data(for:req)
+   if let json = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+      let tag = json["tag_name"] as? String {
+    let latest = tag.replacingOccurrences(of:"v",with:"")
+    updateStatus = latest == appVersion() ? "已是最新 v\(appVersion())" : "有新版本 v\(latest)"
+   } else {
+    updateStatus = "检查失败"
+   }
+  } catch {
+   updateStatus = "检查失败"
+  }
+ }
  @ViewBuilder var content:some View {
   if tab == 0 {
    studio
@@ -120,14 +154,14 @@ struct Desk:View {
  }
  func groupCard(_ title:String,@ViewBuilder _ c:()->some View)->some View {
   VStack(alignment:.leading,spacing:0){
-   Text(title).font(.system(size:14,weight:.semibold)).foregroundStyle(gold).padding(.horizontal,16).padding(.vertical,12)
+   Text(title).font(.system(size:13,weight:.semibold)).foregroundStyle(gold).padding(.horizontal,16).padding(.vertical,12)
    Divider().overlay(Color.white.opacity(0.05))
    c()
   }
   .background(panelL,in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).strokeBorder(Color.white.opacity(0.06)))
  }
  func row(_ label:String,@ViewBuilder _ c:()->some View)->some View {
-  HStack{Text(label).font(.system(size:15)).foregroundStyle(Color(red:0.84,green:0.82,blue:0.78));Spacer();c()}.padding(.horizontal,16).padding(.vertical,12)
+  HStack{Text(label).font(.system(size:14)).foregroundStyle(Color(red:0.84,green:0.82,blue:0.78));Spacer();c()}.padding(.horizontal,16).padding(.vertical,12)
  }
  func sep()->some View {Divider().overlay(Color.white.opacity(0.04)).padding(.leading,18)}
  func subButton(_ t:String,_ act:@escaping ()->Void)->some View {
@@ -200,7 +234,7 @@ struct Desk:View {
      Text(s.recording ? "停止录音":"开始录音").font(.system(size:19,weight:.medium)).foregroundStyle(.white).padding(.top,14)
     }.contentShape(Rectangle())
    }.buttonStyle(.plain).disabled(s.busy && !s.recording).onHover{hoverMic=$0}
-   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity).aspectRatio(1.618,contentMode:.fit).padding(.horizontal,32).padding(.top,22)
+   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity).aspectRatio(6.0,contentMode:.fit).padding(.horizontal,32).padding(.top,22)
    Text(String(format:"%02d:%02d.%d s",Int(s.seconds)/60,Int(s.seconds)%60,Int(s.seconds*10)%10)).monospacedDigit().font(.system(size:18)).foregroundStyle(Color(white:0.55)).padding(.top,14)
    Spacer(minLength:24)
    HStack(spacing:16){
@@ -209,7 +243,7 @@ struct Desk:View {
     VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:15,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:14)).foregroundStyle(hoverCopy ? gold:Color(white:0.62)).disabled(s.output.isEmpty).onHover{hoverCopy=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:19)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.output.isEmpty{Text("处理后在此显示最终结果").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
      .background(panelL,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(s.output.isEmpty ? Color.white.opacity(0.06):goldEdge))
    }.frame(minHeight:120,maxHeight:240).padding(.horizontal,32)
-   Spacer(minLength:20)
+   Spacer(minLength:36)
    }
   }
  }
@@ -226,21 +260,21 @@ struct Desk:View {
    row("字形"){Picker("",selection:$s.form){Text("简体中文").tag("t2s");Text("繁體中文").tag("s2t");Text("模型原文").tag("text")}.pickerStyle(.menu).labelsHidden().onChange(of:s.form){if !s.parts.isEmpty{s.render();s.process()}}}
   }
   groupCard("语音"){
-   row("人声提亮"){Toggle("",isOn:$s.boost).labelsHidden()}
+   row("人声提亮"){Toggle("",isOn:$s.boost).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small)}
    sep()
-   row("无人声过滤"){Toggle("",isOn:$s.guardOn).labelsHidden()}
+   row("无人声过滤"){Toggle("",isOn:$s.guardOn).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small)}
    sep()
    row("检测"){Picker("",selection:$s.vad){Text("VAD 2.0").tag("v2");Text("VAD 1.0").tag("v1")}.pickerStyle(.menu).labelsHidden().disabled(!s.guardOn)}
    sep()
-   row("幻觉过滤"){Toggle("",isOn:$s.gate).labelsHidden().disabled(s.cloud)}
+   row("幻觉过滤"){Toggle("",isOn:$s.gate).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small).disabled(s.cloud)}
   }
   groupCard("输出"){
-   row("智能标点"){Toggle("",isOn:$s.punct).labelsHidden().onChange(of:s.punct){s.process()}}
+   row("智能标点"){Toggle("",isOn:$s.punct).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small).onChange(of:s.punct){s.process()}}
    sep()
-   row("应用替换规则"){Toggle("",isOn:$s.enabled).labelsHidden()}
+   row("应用替换规则"){Toggle("",isOn:$s.enabled).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small)}
    sep()
    row("近音纠错"){Picker("",selection:$s.mode){Text("关闭").tag("off");Text("本地 Qwen3").tag("local");Text("DeepSeek").tag("cloud");Text("MiniMax").tag("minimax")}.pickerStyle(.menu).labelsHidden().onChange(of:s.mode){s.process()}}
-   Text("仅按中文拼音、英文音素与重音核验。保留原文供对照。").font(.system(size:12)).foregroundStyle(Color(white:0.45)).padding(.horizontal,18).padding(.vertical,10)
+   Text("仅按中文拼音、英文音素与重音核验。保留原文供对照。").font(.system(size:12)).foregroundStyle(Color(white:0.45)).padding(.horizontal,18).padding(.bottom,10)
   }
   groupCard("API 管理"){
    Button{apiPage=true}label:{
@@ -252,7 +286,7 @@ struct Desk:View {
    }.buttonStyle(.plain).padding(.horizontal,18).padding(.vertical,13)
   }
   groupCard("开发者"){
-   row("开发者模式"){Toggle("",isOn:$s.diag).labelsHidden()}
+   row("开发者模式"){Toggle("",isOn:$s.diag).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small)}
    Text("开启后记录诊断、纠错、识别与转写内容（仅本地内存，最近 5 次）。").font(.system(size:12)).foregroundStyle(Color(white:0.45)).padding(.horizontal,16).padding(.bottom,10)
   }
    }
@@ -323,7 +357,7 @@ var rules:some View {
    groupCard("词库"){
     ForEach(s.rules.indices,id:\.self){i in
      HStack(spacing:12){
-      Toggle("",isOn:$s.rules[i].on).labelsHidden()
+      Toggle("",isOn:$s.rules[i].on).labelsHidden().toggleStyle(.switch).tint(.green).controlSize(.small)
       Text(s.rules[i].a).foregroundStyle(Color(red:0.9,green:0.88,blue:0.82))
       Text("→").foregroundStyle(Color(white:0.45))
       Text(s.rules[i].b).foregroundStyle(gold)
