@@ -11,13 +11,14 @@
 
 ## 模型外置（2.1.0 起）
 - 语音模型不再打进应用包。应用本体约 1.4 GB，模型放在系统级共享目录 `/Library/Application Support/Matr1X/`（`models/`、`qwen/`、`punct/`），所有用户可读、跨 app 复用。
-- 首次启动检测模型缺失，点「下载模型」自动从 GitHub release 下载并解压（约 5.3 GB）。逻辑在 `ModelManager.swift`（curl + tar + cat）。
+- 首次启动检测模型缺失，点「下载模型」自动下载并解压（约 5.3 GB）。逻辑在 `ModelManager.swift`（curl + tar + cat）。
+- 下载源可选：GitHub 官方 / ghfast.top 镜像 / gh-proxy.com 镜像 / 自定义镜像前缀（国内 GitHub 被墙时切换），选择持久化到 UserDefaults。
 - 模型路径解析：`stream_worker.py` / `context_lab.py` / `punctuation.py` 的 `_models_root()` 优先读 `/Library/Application Support/Matr1X`，回退应用内（兼容旧版）。
 - 运行时状态文件（`engine.sock`、`usage-stats.json`、`hermes-diagnostics.json`）保留在用户级 `~/Library/Application Support/Matr1X Voice Lab/`，避免每用户写系统目录。
 
-## 发布流程
-1. `./build.sh` 产出 `out/Matr1X Voice Lab.app`（不含模型，约 1.4 GB）。
-2. 框架 dmg：复制 app、删模型目录后 `hdiutil create -volname "Matr1X Voice Lab" -srcfolder ... -format UDZO`。
-3. 模型打包：`tar -czf` 到 `../release/`；large-v3 压缩后仍超 2 GB，用 `split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。
-4. `gh release create v2.1.0 ...` 上传 dmg + 模型包（在 native/ 目录下运行）。
-- Repo：`Matr111X/Matr1X-Voice-Lab`（私有）。源码含 `native/` 与 `app/`（引擎 Python 模块）。
+## 发布流程（自动）
+- 自动发布：`git commit` 触发 `.git/hooks/post-commit` → 后台 `nohup` 跑 `release.sh`，检测到新 commit 即自动 build + 打 dmg + `gh release upload --clobber` 覆盖（幂等，`.published-commit` 标记已发布 commit；失败 `set -eo pipefail` 退出，下次 commit 重试）。
+- 手动发布：`./release.sh` 强制发布当前 HEAD。日志 `/tmp/voice-lab-release.log`。
+- `release.sh` 流程：`build.sh` 产出 app（不含模型，约 1.4 GB）→ `hdiutil create -format UDZO` 打 dmg → 上传 release → 标记。
+- 模型包（large-v3 / turbo / qwen / punct）一次性打包上传：`tar -czf` 到 `../release/`；large-v3 压缩后超 2 GB，`split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。
+- Repo：`Matr111X/Matr1X-Voice-Lab`（**public**，release assets 需匿名下载供 ModelManager 拉取）。源码含 `native/` 与 `app/`（引擎 Python 模块）。
