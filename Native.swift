@@ -12,6 +12,10 @@ func menubarIcon()->NSImage {
  if let u=Bundle.main.url(forResource:"menubar-icon",withExtension:"png"),let img=NSImage(contentsOf:u){img.isTemplate=true;return img}
  return NSImage(systemSymbolName:"waveform",accessibilityDescription:"Matr1X Voice Lab") ?? NSImage()
 }
+func logoWhite()->NSImage {
+ if let u=Bundle.main.url(forResource:"logo-white",withExtension:"png"),let img=NSImage(contentsOf:u){return img}
+ return NSImage(systemSymbolName:"waveform",accessibilityDescription:"Matr1X Voice Lab") ?? NSImage()
+}
 extension Notification.Name { static let resetWave=Notification.Name("lab.resetWave") }
 @main struct VoiceNative:App {
  @NSApplicationDelegateAdaptor(Delegate.self) var delegate
@@ -74,10 +78,10 @@ struct Desk:View {
   HStack(spacing:12){
    Button{tab=0;s.reset()}label:{
     HStack(spacing:10){
-     Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:28,height:28).clipShape(RoundedRectangle(cornerRadius:7))
+     Image(nsImage:logoWhite()).resizable().frame(width:28,height:28)
      HStack(spacing:0){
-      Text("Matr1X").font(.system(size:17,weight:.bold)).foregroundStyle(gold)
-      Text(" Voice Lab").font(.system(size:17,weight:.regular)).foregroundStyle(.white)
+      Text("Matr1X").font(.system(size:17,weight:.bold)).foregroundStyle(.white)
+      Text(" Voice Lab").font(.system(size:17,weight:.regular)).foregroundStyle(gold)
      }
     }.contentShape(Rectangle())
    }.buttonStyle(.plain)
