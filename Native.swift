@@ -56,48 +56,61 @@ struct Desk:View {
  @LocalState var hoverIcon:Int = -1
  var title:String {["转写","替换规则","诊断","设置"][tab]}
  var body:some View {
-  ZStack{
-   if tab == 0 {
-    VStack(spacing:0){header;studio}
-   } else {
-    VStack(spacing:0){header;studio}.blur(radius:18)
-   }
-   if tab != 0 {
-    ZStack{
-     Color.black.opacity(0.42).ignoresSafeArea().onTapGesture{tab=0}
-     panel
-    }.transition(.opacity)
-   }
+  HStack(spacing:0){
+   sidebar
+   Divider().overlay(Color.white.opacity(0.07))
+   content
   }
   .frame(minWidth:980,minHeight:640).background(bgMain)
   .animation(.easeInOut(duration:0.18),value:tab)
   .onReceive(NotificationCenter.default.publisher(for:.resetWave)){_ in s.levels=[] }
   .onAppear{mm.check()}
  }
- var header:some View {
-  HStack(spacing:12){
+ var sidebar:some View {
+  VStack(alignment:.leading,spacing:0){
    Button{tab=0;s.reset()}label:{
-    HStack(spacing:10){
-     Image(nsImage:logoWhite()).resizable().frame(width:28,height:28)
-     HStack(spacing:0){
-      Text("Matr1X").font(.system(size:17,weight:.bold)).foregroundStyle(.white)
-      Text(" Voice Lab").font(.system(size:17,weight:.regular)).foregroundStyle(gold)
+    HStack(spacing:9){
+     ZStack{
+      RoundedRectangle(cornerRadius:7).fill(panelL)
+      Image(nsImage:logoWhite()).resizable().frame(width:20,height:20)
+     }.frame(width:30,height:30).overlay(RoundedRectangle(cornerRadius:7).strokeBorder(Color.white.opacity(0.07)))
+     VStack(alignment:.leading,spacing:1){
+      Text("Matr1X").font(.system(size:15,weight:.bold,design:.rounded)).foregroundStyle(.white)
+      Text("Voice Lab").font(.system(size:12,weight:.medium,design:.rounded)).foregroundStyle(gold)
      }
     }.contentShape(Rectangle())
    }.buttonStyle(.plain)
-   Spacer()
-   if s.diag {iconBtn("chart.bar",2)}
-   iconBtn("arrow.triangle.swap",1);iconBtn("gearshape",3)
-  }.padding(.horizontal,24).padding(.vertical,16)
- }
- var panel:some View {
-  VStack(spacing:0){
-   HStack{
-    Text(title).font(.system(size:17,weight:.bold)).foregroundStyle(.white)
-    Spacer()
-    Button{tab=0}label:{Image(systemName:"xmark").font(.system(size:12,weight:.semibold)).frame(width:26,height:26).contentShape(Circle())}.buttonStyle(.plain).foregroundStyle(Color(white:0.55)).background(Color.white.opacity(0.07),in:Circle())
-   }.padding(.horizontal,20).padding(.vertical,14)
+   .padding(.horizontal,14).padding(.top,16).padding(.bottom,14)
    Divider().overlay(Color.white.opacity(0.06))
+   VStack(alignment:.leading,spacing:3){
+    navItem("转写",0,"waveform")
+    navItem("替换规则",1,"arrow.triangle.swap")
+    if s.diag {navItem("诊断",2,"chart.bar")}
+    navItem("设置",3,"gearshape")
+   }
+   .padding(.horizontal,8).padding(.vertical,10)
+   Spacer(minLength:0)
+  }
+  .frame(width:180)
+  .background(Color(red:0.093,green:0.093,blue:0.093))
+ }
+ func navItem(_ t:String,_ i:Int,_ icon:String)->some View {
+  Button{tab=i}label:{
+   HStack(spacing:9){
+    Image(systemName:icon).font(.system(size:14)).frame(width:18)
+    Text(t).font(.system(size:14,weight:tab==i ? .semibold:.regular))
+   }
+   .foregroundStyle(tab==i ? gold:Color(white:0.62))
+   .frame(maxWidth:.infinity,alignment:.leading)
+   .padding(.horizontal,11).padding(.vertical,8)
+   .background(tab==i ? gold.opacity(0.12):Color.clear,in:RoundedRectangle(cornerRadius:8))
+   .contentShape(Rectangle())
+  }.buttonStyle(.plain).onHover{hov in hoverIcon = hov ? i : -1}
+ }
+ @ViewBuilder var content:some View {
+  if tab == 0 {
+   studio
+  } else {
    ScrollView{
     Group{if tab==1 {rules}else if tab==2 {diagnostics}else{settings}}
      .padding(24)
@@ -105,17 +118,6 @@ struct Desk:View {
      .frame(maxWidth:.infinity)
    }
   }
-  .frame(width:880,height:540)
-  .background(bgMain,in:RoundedRectangle(cornerRadius:16)).overlay(RoundedRectangle(cornerRadius:16).strokeBorder(Color.white.opacity(0.1)))
-  .shadow(color:.black.opacity(0.55),radius:30,y:12)
- }
- func iconBtn(_ icon:String,_ t:Int)->some View {
-  Button{tab=t}label:{Image(systemName:icon).font(.system(size:17)).frame(width:42,height:42).contentShape(Rectangle())}
-   .buttonStyle(.plain)
-   .foregroundStyle(tab==t || hoverIcon==t ? gold:Color(white:0.69))
-   .background(tab==t ? gold.opacity(0.14):(hoverIcon==t ? gold.opacity(0.09):Color(white:0.11)),in:RoundedRectangle(cornerRadius:10))
-   .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(tab==t ? gold.opacity(0.4):(hoverIcon==t ? gold.opacity(0.32):Color(white:0.16))))
-   .onHover{hov in hoverIcon = hov ? t : -1}
  }
  func groupCard(_ title:String,@ViewBuilder _ c:()->some View)->some View {
   VStack(alignment:.leading,spacing:0){
