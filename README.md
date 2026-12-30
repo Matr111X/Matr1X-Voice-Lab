@@ -1,26 +1,90 @@
-# Matr1X Voice Lab 2.1.0 · 测试版
+# Matr1X Voice Lab
 
-`./build.sh` 从 `base/Matr1X Voice Lab.app` 克隆独立 runtime、ffmpeg 和依赖（**不含模型与旧网页**；旧 1.x `build/` 已删），拷入 `assets/Lab.icns`、引擎模块并替换入口，本机签名。需要本机签名配置。构建前退出原生测试版。输出 `out/Matr1X Voice Lab.app`，不替换已安装应用。
+macOS 本地中英文语音听写 —— 快、准，中英混合不翻译。
 
-- `Native.swift` SwiftUI 窗口；`Session.swift` 管理录音、整段复核、回放、纠错、标点与自定义规则。`Audio.swift` AVAudioEngine 采集，单声道 16 kHz、最长 120 秒，停顿或强制切分。
-- `Core.swift` 通过 Pipe 写 JSON 行 + WAV 字节，按换行读取响应。`engine.py` 不监听端口，复用上一级 Lab 的识别与纠错模块。`--check` 仅用于开发者提供的合成测试文件，不在录音时运行。
-- 新版设置独立，旧版规则通过 JSON 导出后导入；DeepSeek Key 需自行在原生版存入专用钥匙串项，不读取旧版密钥。仅本地模型限定中英文；云端整段音频和云端单句文字分别确认。诊断仅本次会话最近 5 次；清空转写与清空诊断独立。
-- 「接入设置」→ DeepSeek API：用 `GET /user/balance` 验证后保存，失败不覆盖旧密钥；重新启动显示待验证，不自动联网。不能把账户可用等同于 ASR 成功。
-- 「接入 Hermes 听写」默认关闭。用户开启后只改默认 Hermes 配置的 STT，注册 `matr1xvoicelab`，跟随应用当前模型并随切换自动同步；切本地模型立即重写命令，切 DeepSeek 需确认（整段上传云端、按量计费、要有效 Key）。DeepSeek 接入后每次 Hermes 听写都上传音频。不套用实验替换规则，VAD 2.0、简体、智能标点。关闭恢复之前的 provider；移动或卸载前先关闭。`bash verify-route.sh` 在临时 HERMES_HOME 跑合成音频测试。
-- 后端测试：`../.venv/bin/python -I -B test_engine.py -v`。Swift 规则测试：`swiftc Core.swift Checks.swift -o "$TMPDIR/lab-check" && "$TMPDIR/lab-check"`。真人麦克风测试需用户自行授权。
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-black" alt="platform">
+  <img src="https://img.shields.io/github/stars/Matr111X/Matr1X-Voice-Lab" alt="stars">
+  <img src="https://img.shields.io/github/last-commit/Matr111X/Matr1X-Voice-Lab" alt="last commit">
+</p>
 
-## 模型外置（2.1.0 起）
-- 语音模型不再打进应用包。应用本体约 1.4 GB，模型放在系统级共享目录 `/Library/Application Support/Matr1X/`（`models/`、`qwen/`、`punct/`），所有用户可读、跨 app 复用。
-- 首次启动检测模型缺失，点「下载模型」自动下载并解压（约 5.3 GB）。逻辑在 `ModelManager.swift`（curl + tar + cat）。
-- 下载源可选：GitHub 官方 / ghfast.top 镜像 / gh-proxy.com 镜像 / 自定义镜像前缀（国内 GitHub 被墙时切换），选择持久化到 UserDefaults。
-- 模型路径解析：`stream_worker.py` / `context_lab.py` / `punctuation.py` 的 `_models_root()` 优先读 `/Library/Application Support/Matr1X`，回退应用内（兼容旧版）。
-- 运行时状态文件（`engine.sock`、`usage-stats.json`、`hermes-diagnostics.json`）保留在用户级 `~/Library/Application Support/Matr1X Voice Lab/`，避免每用户写系统目录。
+## ✨ Features
 
-## 发布流程（自动）
-- 自动发布：`git commit` 触发 `.git/hooks/post-commit` → 后台 `nohup` 跑 `release.sh`，检测到**代码变更**（非纯文档）即自动 build + 打 dmg + `gh release upload --clobber` 覆盖（幂等，`.published-commit` 标记已发布 commit；纯文档 commit 只推进标记不发布；失败 `set -eo pipefail` 退出，下次 commit 重试；互斥锁防并发）。
-- 手动发布：`./release.sh` 强制发布当前 HEAD。日志 `/tmp/voice-lab-release.log`。
-- `release.sh` 流程：`build.sh` 产出 app（不含模型，约 1.4 GB）→ `hdiutil create -format UDZO` 打 dmg → 上传 release → 标记。
-- 模型包（large-v3 / turbo / qwen / punct）一次性打包上传：`tar -czf` 到 `../release/`；large-v3 压缩后超 2 GB，`split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。
-- Repo：`Matr111X/Matr1X-Voice-Lab`（**public**，release assets 需匿名下载供 ModelManager 拉取）。源码含 `native/` 与 `app/`（引擎 Python 模块）。
+- **本地转写**：Whisper Large V3 / Turbo（MLX 加速），全程离线，不上传音频
+- **中英混合不翻译**：先判整段单一语言，混合时取开头 0.3 秒反向选定解码语言，中英夹句逐字保留原文
+- **语义纠错**：本地 Qwen3 / 云端 DeepSeek / MiniMax 三选一，按拼音、音素与重音核验，最多两处、不润色
+- **智能标点**：本地 CT-Transformer 补标点，保留中英混排标识符边界
+- **自定义替换规则**：词库精确替换，导入导出 JSON
+- **接入 Hermes 听写**：注册 `matr1xvoicelab` 为 Hermes 的 STT，随应用模型自动同步
+- **计费预估**：DeepSeek 纠错 token 用量累计 + 余额查询 + 预估费用
+- **模型外置**：语音模型放系统级共享目录，跨 app 复用；首次启动自动下载，支持国内镜像源
 
-<!-- 文档过滤测试 -->
+## 🖼️ 预览
+
+<!-- TODO: 补充演示 GIF（录音 → 波形 → 识别原文 → 最终输出 的完整流程） -->
+
+## 📦 安装
+
+从 [Releases](https://github.com/Matr111X/Matr1X-Voice-Lab/releases) 下载 `Matr1X.Voice.Lab.2.1.0.dmg`，拖入「应用程序」。
+
+首次启动会检测语音模型（约 5.3 GB），点「下载模型」自动下载解压到 `/Library/Application Support/Matr1X/`。国内网络可在下载界面的「下载源」切换到镜像源（ghfast.top / gh-proxy.com / 自定义前缀）。
+
+## 🚀 快速开始（从源码构建）
+
+**环境**：macOS（Apple Silicon）+ Xcode Command Line Tools。
+
+```bash
+cd native
+./build.sh
+open "out/Matr1X Voice Lab.app"
+```
+
+`build.sh` 从 `base/` 克隆独立 runtime 与 ffmpeg，`swiftc` 编译 Swift 入口，拷入引擎模块并本机签名。构建需要本机签名配置（`signer.sha1` 存证书指纹）。
+
+**测试**：
+
+```bash
+# 后端引擎测试
+../.venv/bin/python -I -B test_engine.py -v
+# Swift 规则测试
+swiftc Core.swift Checks.swift -o "$TMPDIR/lab-check" && "$TMPDIR/lab-check"
+# Hermes 接入测试（临时 HERMES_HOME）
+bash verify-route.sh
+```
+
+## 🛠️ 技术栈与架构
+
+| 层 | 技术 |
+|---|---|
+| UI | SwiftUI（`Native.swift` / `Session.swift`） |
+| 采集 | AVFoundation，单声道 16 kHz，最长 120 秒 |
+| 转写 | Python + MLX（`mlx_whisper`），本地 Whisper |
+| 纠错 | 本地 Qwen3（`mlx_lm`）或云端 DeepSeek / MiniMax |
+| 标点 | CT-Transformer（`onnxruntime`） |
+
+数据流：
+
+```
+麦克风 → AVAudioEngine(16kHz) → Core.swift(JSON 行 + WAV)
+      → engine.py → stream_worker(Whisper / VAD / 标点)
+      → context_lab(纠错) → SwiftUI 显示
+```
+
+- 源码：`native/`（Swift + 构建脚本）与 `app/`（引擎 Python 模块）
+- 模型：`/Library/Application Support/Matr1X/`（`models/`、`qwen/`、`punct/`），运行时状态在 `~/Library/Application Support/Matr1X Voice Lab/`
+
+## 📄 发布（自动）
+
+`git commit` 触发 `post-commit` hook → 后台 `release.sh` 检测到代码变更即自动 build + 打 dmg + 上传 release（纯文档改动不触发）。手动发布：`./release.sh`。
+
+## 🗺️ Roadmap
+
+- [x] 中英混合三段判断（纯单一语言 → 开头 0.3s 反向解码）
+- [x] 模型外置 + 首次启动下载 + 国内镜像源
+- [x] DeepSeek 计费预估与余额
+- [ ] 首次启动的模型下载引导流程完善
+- [ ] 真实长音频（>30s）混合边界复测
+
+## 📄 License
+
+<!-- TODO: 补充 LICENSE 文件。当前仓库未附加开源许可证，默认保留所有权利。 -->
