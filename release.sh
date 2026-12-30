@@ -18,7 +18,7 @@ pkill -9 -f engine_daemon.py 2>/dev/null || true
 
 # 1) build
 echo "--- build ---"
-./build.sh
+./build.sh >/dev/null 2>&1
 
 # 2) 打 dmg
 echo "--- 打包 dmg ---"
@@ -26,12 +26,12 @@ STAGE=$(mktemp -d)
 cp -R "out/Matr1X Voice Lab.app" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "Matr1X Voice Lab 2.1.0.dmg"
-hdiutil create -volname "Matr1X Voice Lab" -srcfolder "$STAGE" -ov -format UDZO "Matr1X Voice Lab 2.1.0.dmg" 2>/dev/null
+hdiutil create -volname "Matr1X Voice Lab" -srcfolder "$STAGE" -ov -format UDZO "Matr1X Voice Lab 2.1.0.dmg" >/dev/null 2>&1
 rm -rf "$STAGE"
 
 # 3) 上传（覆盖 release 里的旧 dmg）
 echo "--- 上传 GitHub release ---"
-gh release upload v2.1.0 "Matr1X Voice Lab 2.1.0.dmg" --clobber
+gh release upload v2.1.0 "Matr1X Voice Lab 2.1.0.dmg" --clobber 2>&1 | tail -1
 
 # 4) 标记已发布
 echo "$CUR" > "$MARK"
