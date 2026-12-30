@@ -7,8 +7,7 @@ cd "$(dirname "$0")"
 MARK=".published-commit"
 CUR=$(git rev-parse HEAD 2>/dev/null || echo "")
 if [ -n "$CUR" ] && [ -f "$MARK" ] && [ "$(cat "$MARK")" = "$CUR" ]; then
-  echo "无新改动，跳过发布"
-  exit 0
+  exit 0   # 无新改动，静默跳过（cronjob watchdog：空 stdout 不打扰）
 fi
 
 echo "=== 检测到新 commit $(git rev-parse --short HEAD 2>/dev/null)，开始发布 ==="
