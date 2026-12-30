@@ -4,6 +4,13 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 
+# 互斥锁：防止快速连续 commit 触发并发发布（两个 build 抢同一 out/dmg）
+LOCK="/tmp/voice-lab-release.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  exit 0   # 已有发布在跑，静默退出
+fi
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
 MARK=".published-commit"
 CUR=$(git rev-parse HEAD 2>/dev/null || echo "")
 LAST=$(cat "$MARK" 2>/dev/null || echo "")
