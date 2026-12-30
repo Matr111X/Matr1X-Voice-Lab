@@ -17,7 +17,7 @@
 - 运行时状态文件（`engine.sock`、`usage-stats.json`、`hermes-diagnostics.json`）保留在用户级 `~/Library/Application Support/Matr1X Voice Lab/`，避免每用户写系统目录。
 
 ## 发布流程（自动）
-- 自动发布：`git commit` 触发 `.git/hooks/post-commit` → 后台 `nohup` 跑 `release.sh`，检测到新 commit 即自动 build + 打 dmg + `gh release upload --clobber` 覆盖（幂等，`.published-commit` 标记已发布 commit；失败 `set -eo pipefail` 退出，下次 commit 重试）。
+- 自动发布：`git commit` 触发 `.git/hooks/post-commit` → 后台 `nohup` 跑 `release.sh`，检测到**代码变更**（非纯文档）即自动 build + 打 dmg + `gh release upload --clobber` 覆盖（幂等，`.published-commit` 标记已发布 commit；纯文档 commit 只推进标记不发布；失败 `set -eo pipefail` 退出，下次 commit 重试；互斥锁防并发）。
 - 手动发布：`./release.sh` 强制发布当前 HEAD。日志 `/tmp/voice-lab-release.log`。
 - `release.sh` 流程：`build.sh` 产出 app（不含模型，约 1.4 GB）→ `hdiutil create -format UDZO` 打 dmg → 上传 release → 标记。
 - 模型包（large-v3 / turbo / qwen / punct）一次性打包上传：`tar -czf` 到 `../release/`；large-v3 压缩后超 2 GB，`split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。

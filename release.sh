@@ -20,7 +20,7 @@ fi
 
 # 只有文档/配置变化（.md/.txt/.gitignore 等）时不发布，仅推进标记
 if [ -n "$LAST" ]; then
-  CODE_FILES=$(git diff --name-only "$LAST" "$CUR" 2>/dev/null | grep -vE '\.(md|txt)$' | grep -vE '^(\.gitignore|\.published-commit)$' | grep -v '^$')
+  CODE_FILES=$(git diff --name-only "$LAST" "$CUR" 2>/dev/null | grep -vE '\.(md|txt)$' | grep -vE '^(\.gitignore|\.published-commit)$' | grep -v '^$' || true)
   if [ -z "$CODE_FILES" ]; then
     echo "$CUR" > "$MARK"
     exit 0
