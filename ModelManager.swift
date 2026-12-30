@@ -1,6 +1,6 @@
 import Foundation
 
-// 模型外置管理：检测 ~/Library/Application Support/Matr1X Voice Lab/ 下模型是否齐全，
+// 模型外置管理：检测 /Library/Application Support/Matr1X/ 下模型是否齐全，
 // 缺失时从 GitHub release 下载并解压（复用系统 curl/tar/cat）。
 final class ModelManager: ObservableObject {
     @Published var status = "未检测"
@@ -10,8 +10,7 @@ final class ModelManager: ObservableObject {
     static let base = "https://github.com/Matr111X/Matr1X-Voice-Lab/releases/download/v2.1.0"
 
     func root() -> URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Matr1X Voice Lab", isDirectory: true)
+        URL(fileURLWithPath: "/Library/Application Support/Matr1X", isDirectory: true)
     }
 
     func check() {
@@ -38,7 +37,7 @@ final class ModelManager: ObservableObject {
     }
 
     private func run(_ models: [String]) {
-        var script = "set -e\nROOT=\"$HOME/Library/Application Support/Matr1X Voice Lab\"\nmkdir -p \"$ROOT\"\nTMP=$(mktemp -d)\nBASE=\"\(Self.base)\"\n"
+        var script = "set -e\nROOT=\"/Library/Application Support/Matr1X\"\nmkdir -p \"$ROOT\"\nTMP=$(mktemp -d)\nBASE=\"\(Self.base)\"\n"
         for m in models {
             switch m {
             case "large-v3":

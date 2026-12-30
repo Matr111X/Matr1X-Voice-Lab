@@ -10,9 +10,10 @@
 - 后端测试：`../.venv/bin/python -I -B test_engine.py -v`。Swift 规则测试：`swiftc Core.swift Checks.swift -o "$TMPDIR/lab-check" && "$TMPDIR/lab-check"`。真人麦克风测试需用户自行授权。
 
 ## 模型外置（2.1.0 起）
-- 语音模型不再打进应用包。应用本体约 1.4 GB，模型放在 `~/Library/Application Support/Matr1X Voice Lab/`（`models/`、`qwen/`、`punct/`）。
+- 语音模型不再打进应用包。应用本体约 1.4 GB，模型放在系统级共享目录 `/Library/Application Support/Matr1X/`（`models/`、`qwen/`、`punct/`），所有用户可读、跨 app 复用。
 - 首次启动检测模型缺失，点「下载模型」自动从 GitHub release 下载并解压（约 5.3 GB）。逻辑在 `ModelManager.swift`（curl + tar + cat）。
-- 模型路径解析：`stream_worker.py` / `context_lab.py` / `punctuation.py` 的 `_models_root()` 优先读外置目录，回退应用内（兼容旧版）。
+- 模型路径解析：`stream_worker.py` / `context_lab.py` / `punctuation.py` 的 `_models_root()` 优先读 `/Library/Application Support/Matr1X`，回退应用内（兼容旧版）。
+- 运行时状态文件（`engine.sock`、`usage-stats.json`、`hermes-diagnostics.json`）保留在用户级 `~/Library/Application Support/Matr1X Voice Lab/`，避免每用户写系统目录。
 
 ## 发布流程
 1. `./build.sh` 产出 `out/Matr1X Voice Lab.app`（不含模型，约 1.4 GB）。

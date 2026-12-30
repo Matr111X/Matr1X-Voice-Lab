@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 BASE=Path(__file__).resolve().parent
 def _models_root():
-    ext=Path.home()/'Library/Application Support/Matr1X Voice Lab'
+    ext=Path('/Library/Application Support/Matr1X')
     return ext if (ext/'models').is_dir() or (ext/'qwen').is_dir() else BASE
 NO_SPEECH_THRESHOLD=0.6
 models={'large':'large-v3','turbo':'model'}
