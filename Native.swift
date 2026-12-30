@@ -131,6 +131,21 @@ struct Desk:View {
      Image(systemName:"tray.and.arrow.down").font(.system(size:38)).foregroundStyle(gold)
      Text("需要先下载语音模型").font(.system(size:17,weight:.medium)).foregroundStyle(.white)
      Text(mm.status).font(.system(size:12)).foregroundStyle(Color(white:0.55)).multilineTextAlignment(.center)
+     VStack(alignment:.leading,spacing:6){
+      Text("下载源").font(.system(size:12)).foregroundStyle(Color(white:0.5))
+      Picker("",selection:$mm.selectedSource){
+       ForEach(0..<ModelManager.sources.count,id:\.self){i in
+        Text(ModelManager.sources[i].name).tag(i)
+       }
+      }
+      .pickerStyle(.menu)
+      .frame(maxWidth:230)
+      if ModelManager.sources[mm.selectedSource].prefix=="__CUSTOM__" {
+       TextField("镜像前缀，如 https://ghfast.top/",text:$mm.customPrefix)
+        .textFieldStyle(.roundedBorder)
+        .frame(maxWidth:230)
+      }
+     }
      if mm.downloading {
       ProgressView().controlSize(.small).tint(gold)
      } else {
