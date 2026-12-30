@@ -1,6 +1,6 @@
 import Foundation
 
-// 模型外置管理：检测 /Library/Application Support/Matr1X/ 下模型是否齐全，
+// 模型外置管理：检测 ~/Models 模型库下模型是否齐全，
 // 缺失时下载并解压（复用系统 curl/tar/cat）。支持选择下载源：
 // GitHub 官方 / 第三方镜像 / 自定义镜像前缀（前缀拼在官方 URL 前）。
 // 下载分步执行并写进度日志，UI 轮询日志显示步骤 + 进度条。
@@ -53,17 +53,17 @@ final class ModelManager: ObservableObject {
     }
 
     func root() -> URL {
-        URL(fileURLWithPath: "/Library/Application Support/Matr1X", isDirectory: true)
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Models", isDirectory: true)
     }
 
     func check() {
         let r = root()
         let fm = FileManager.default
-        let whisper = fm.fileExists(atPath: r.appendingPathComponent("models/large-v3/weights.npz").path)
-                   || fm.fileExists(atPath: r.appendingPathComponent("models/model/weights.safetensors").path)
+        let whisper = fm.fileExists(atPath: r.appendingPathComponent("whisper-large-v3/weights.npz").path)
+                   || fm.fileExists(atPath: r.appendingPathComponent("whisper-turbo-mlx/weights.safetensors").path)
         var miss: [String] = []
         if !whisper { miss.append("large-v3") }
-        if !fm.fileExists(atPath: r.appendingPathComponent("qwen/model.safetensors").path) { miss.append("qwen") }
+        if !fm.fileExists(atPath: r.appendingPathComponent("qwen-2.5-1.5b/model.safetensors").path) { miss.append("qwen") }
         if !fm.fileExists(atPath: r.appendingPathComponent("punct/model.onnx").path) { miss.append("punct") }
         missingModels = miss
         status = miss.isEmpty ? "模型已就绪" : "缺少模型：\(miss.joined(separator: "、"))"
@@ -122,18 +122,18 @@ final class ModelManager: ObservableObject {
                 cmds.append(("下载 large-v3 分卷 1", "curl -sL --fail --retry 3 -o \"$TMP/lv3.aa\" \"\(assetURL("large-v3.tar.gz.part_aa"))\""))
                 cmds.append(("下载 large-v3 分卷 2", "curl -sL --fail --retry 3 -o \"$TMP/lv3.ab\" \"\(assetURL("large-v3.tar.gz.part_ab"))\""))
                 cmds.append(("合并 large-v3", "cat \"$TMP/lv3.aa\" \"$TMP/lv3.ab\" > \"$TMP/lv3.tar.gz\""))
-                cmds.append(("解压 large-v3", "tar -xzf \"$TMP/lv3.tar.gz\" -C \"$ROOT\""))
+                cmds.append(("解压 large-v3", "tar -xzf \"$TMP/lv3.tar.gz\" -C \"$TMP\" && rm -rf \"$ROOT/whisper-large-v3\" && mv \"$TMP/models/large-v3\" \"$ROOT/whisper-large-v3\""))
             case "qwen":
                 cmds.append(("下载 Qwen3 纠错模型", "curl -sL --fail --retry 3 -o \"$TMP/qwen.tar.gz\" \"\(assetURL("qwen.tar.gz"))\""))
-                cmds.append(("解压 Qwen3 纠错模型", "tar -xzf \"$TMP/qwen.tar.gz\" -C \"$ROOT\""))
+                cmds.append(("解压 Qwen3 纠错模型", "tar -xzf \"$TMP/qwen.tar.gz\" -C \"$TMP\" && rm -rf \"$ROOT/qwen-2.5-1.5b\" && mv \"$TMP/qwen\" \"$ROOT/qwen-2.5-1.5b\""))
             case "punct":
                 cmds.append(("下载标点模型", "curl -sL --fail --retry 3 -o \"$TMP/punct.tar.gz\" \"\(assetURL("punct.tar.gz"))\""))
-                cmds.append(("解压标点模型", "tar -xzf \"$TMP/punct.tar.gz\" -C \"$ROOT\""))
+                cmds.append(("解压标点模型", "tar -xzf \"$TMP/punct.tar.gz\" -C \"$TMP\" && rm -rf \"$ROOT/punct\" && mv \"$TMP/punct\" \"$ROOT/punct\""))
             default: break
             }
         }
         let total = cmds.count
-        var script = "set -e\nROOT=\"/Library/Application Support/Matr1X\"\nmkdir -p \"$ROOT\"\nTMP=$(mktemp -d)\nLOG=\"\(Self.logPath)\"\n"
+        var script = "set -e\nROOT=\"$HOME/Models\"\nmkdir -p \"$ROOT\"\nTMP=$(mktemp -d)\nLOG=\"\(Self.logPath)\"\n"
         for (i, c) in cmds.enumerated() {
             script += "echo \"STEP \(i + 1)/\(total) \(c.desc)\" > \"$LOG\"\n"
             script += c.cmd + "\n"

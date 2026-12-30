@@ -17,7 +17,7 @@ macOS 本地中英文语音听写 —— 快、准，中英混合不翻译。
 - **自定义替换规则**：词库精确替换，导入导出 JSON
 - **接入 Hermes 听写**：注册 `matr1xvoicelab` 为 Hermes 的 STT，随应用模型自动同步
 - **计费预估**：DeepSeek 纠错 token 用量累计 + 余额查询 + 预估费用
-- **模型外置**：语音模型放系统级共享目录，跨 app 复用；首次启动自动下载，支持国内镜像源
+- **模型外置**：语音模型放 `~/Models` 模型库，跨 app 复用；首次启动自动下载，支持国内镜像源
 
 ## 🖼️ 预览
 
@@ -27,7 +27,7 @@ macOS 本地中英文语音听写 —— 快、准，中英混合不翻译。
 
 从 [Releases](https://github.com/Matr111X/Matr1X-Voice-Lab/releases) 下载 `Matr1X.Voice.Lab.2.1.0.dmg`，拖入「应用程序」。
 
-首次启动会检测语音模型（约 5.3 GB），点「下载模型」自动下载解压到 `/Library/Application Support/Matr1X/`。国内网络可在下载界面的「下载源」切换到镜像源（ghfast.top / gh-proxy.com / 自定义前缀）。
+首次启动会检测语音模型（约 5.3 GB），点「下载模型」自动下载解压到 `~/Models/` 模型库。国内网络可在下载界面的「下载源」切换到镜像源（ghfast.top / gh-proxy.com / 自定义前缀）。
 
 ## 🚀 快速开始（从源码构建）
 
@@ -71,7 +71,7 @@ bash verify-route.sh
 ```
 
 - 源码：`native/`（Swift + 构建脚本）与 `app/`（引擎 Python 模块）
-- 模型：`/Library/Application Support/Matr1X/`（`models/`、`qwen/`、`punct/`），运行时状态在 `~/Library/Application Support/Matr1X Voice Lab/`
+- 模型：`~/Models/` 模型库（`whisper-large-v3/`、`whisper-turbo-mlx/`、`qwen-2.5-1.5b/`、`punct/`），运行时状态在 `~/Library/Application Support/Matr1X Voice Lab/`
 
 ## 📄 发布（自动）
 

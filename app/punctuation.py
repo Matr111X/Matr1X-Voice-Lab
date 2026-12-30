@@ -5,8 +5,8 @@ import numpy as np
 import onnxruntime as ort
 from script_forms import simplified
 def _models_root():
-    ext=Path('/Library/Application Support/Matr1X')
-    return ext if (ext/'models').is_dir() or (ext/'qwen').is_dir() else Path(__file__).parent
+    ext=Path.home()/'Models'
+    return ext if (ext/'whisper-large-v3').is_dir() or (ext/'whisper-turbo-mlx').is_dir() else Path(__file__).parent
 opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
 session=ort.InferenceSession(str(_models_root()/'punct/model.onnx'),opts,providers=['CPUExecutionProvider'])
 meta=session.get_modelmeta().custom_metadata_map

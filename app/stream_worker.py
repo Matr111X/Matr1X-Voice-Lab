@@ -4,10 +4,10 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 BASE=Path(__file__).resolve().parent
 def _models_root():
-    ext=Path('/Library/Application Support/Matr1X')
-    return ext if (ext/'models').is_dir() or (ext/'qwen').is_dir() else BASE
+    ext=Path.home()/'Models'
+    return ext if (ext/'whisper-large-v3').is_dir() or (ext/'whisper-turbo-mlx').is_dir() else BASE
 NO_SPEECH_THRESHOLD=0.6
-models={'large':'large-v3','turbo':'model'}
+models={'large':'whisper-large-v3','turbo':'whisper-turbo-mlx'}
 _worker=None
 
 def decode(blob,model,boost,guard=True,overlap=False,diag=False,vad='v2',gate=True):
@@ -84,7 +84,7 @@ def _fast(a,net):
 
 def recognize(blob,name,boost,guard=True,overlap=False,diag=False,vad='v2',gate=True):
     import numpy as np,mlx_whisper
-    model=_models_root()/'models'/models[name]
+    model=_models_root()/models[name]
     if not model.is_dir():raise FileNotFoundError()
     if not blob:
         from mlx_whisper.transcribe import ModelHolder
