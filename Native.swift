@@ -41,6 +41,7 @@ struct LabMenu:View {
 struct Desk:View {
  @StateObject var s=Session()
  @StateObject var links=Links()
+ @StateObject var mm=ModelManager()
  @LocalState var tab=0
  @LocalState var from=""
  @LocalState var to=""
@@ -63,6 +64,7 @@ struct Desk:View {
   .frame(minWidth:980,minHeight:640).background(bgMain)
   .animation(.easeInOut(duration:0.18),value:tab)
   .onReceive(NotificationCenter.default.publisher(for:.resetWave)){_ in s.levels=[] }
+  .onAppear{mm.check()}
  }
  var header:some View {
   HStack(spacing:12){
@@ -123,6 +125,20 @@ struct Desk:View {
  }
  var studio:some View {
   VStack(spacing:0){
+   if !mm.missingModels.isEmpty {
+    Spacer(minLength:0)
+    VStack(spacing:14){
+     Image(systemName:"tray.and.arrow.down").font(.system(size:38)).foregroundStyle(gold)
+     Text("需要先下载语音模型").font(.system(size:17,weight:.medium)).foregroundStyle(.white)
+     Text(mm.status).font(.system(size:12)).foregroundStyle(Color(white:0.55)).multilineTextAlignment(.center)
+     if mm.downloading {
+      ProgressView().controlSize(.small).tint(gold)
+     } else {
+      goldButton("下载模型"){mm.download()}
+     }
+    }.padding(.horizontal,40)
+    Spacer(minLength:0)
+   } else {
    Spacer(minLength:0)
    Button{if s.recording{s.stop()}else{s.start()}}label:{
     ZStack{
@@ -142,6 +158,7 @@ struct Desk:View {
     VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(Color(white:0.5)).disabled(s.output.isEmpty)}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:18)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity)}
      .background(panelR,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(goldEdge))
    }.frame(height:150).padding(.horizontal,32).padding(.bottom,24)
+   }
   }
  }
  @ViewBuilder var settings:some View {

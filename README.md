@@ -8,3 +8,15 @@
 - 「接入设置」→ DeepSeek API：用 `GET /user/balance` 验证后保存，失败不覆盖旧密钥；重新启动显示待验证，不自动联网。不能把账户可用等同于 ASR 成功。
 - 「接入 Hermes 听写」默认关闭。用户开启后只改默认 Hermes 配置的 STT，注册 `matr1xvoicelab`，跟随应用当前模型并随切换自动同步；切本地模型立即重写命令，切 DeepSeek 需确认（整段上传云端、按量计费、要有效 Key）。DeepSeek 接入后每次 Hermes 听写都上传音频。不套用实验替换规则，VAD 2.0、简体、智能标点。关闭恢复之前的 provider；移动或卸载前先关闭。`bash verify-route.sh` 在临时 HERMES_HOME 跑合成音频测试。
 - 后端测试：`../.venv/bin/python -I -B test_engine.py -v`。Swift 规则测试：`swiftc Core.swift Checks.swift -o "$TMPDIR/lab-check" && "$TMPDIR/lab-check"`。真人麦克风测试需用户自行授权。
+
+## 模型外置（2.1.0 起）
+- 语音模型不再打进应用包。应用本体约 1.4 GB，模型放在 `~/Library/Application Support/Matr1X Voice Lab/`（`models/`、`qwen/`、`punct/`）。
+- 首次启动检测模型缺失，点「下载模型」自动从 GitHub release 下载并解压（约 5.3 GB）。逻辑在 `ModelManager.swift`（curl + tar + cat）。
+- 模型路径解析：`stream_worker.py` / `context_lab.py` / `punctuation.py` 的 `_models_root()` 优先读外置目录，回退应用内（兼容旧版）。
+
+## 发布流程
+1. `./build.sh` 产出 `out/Matr1X Voice Lab.app`（不含模型，约 1.4 GB）。
+2. 框架 dmg：复制 app、删模型目录后 `hdiutil create -volname "Matr1X Voice Lab" -srcfolder ... -format UDZO`。
+3. 模型打包：`tar -czf` 到 `../release/`；large-v3 压缩后仍超 2 GB，用 `split -b 1400m` 分卷（GitHub release 单文件上限 2 GB）。
+4. `gh release create v2.1.0 ...` 上传 dmg + 模型包（在 native/ 目录下运行）。
+- Repo：`Matr111X/Matr1X-Voice-Lab`（私有）。源码含 `native/` 与 `app/`（引擎 Python 模块）。
