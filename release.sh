@@ -6,11 +6,21 @@ cd "$(dirname "$0")"
 
 MARK=".published-commit"
 CUR=$(git rev-parse HEAD 2>/dev/null || echo "")
-if [ -n "$CUR" ] && [ -f "$MARK" ] && [ "$(cat "$MARK")" = "$CUR" ]; then
-  exit 0   # 无新改动，静默跳过（cronjob watchdog：空 stdout 不打扰）
+LAST=$(cat "$MARK" 2>/dev/null || echo "")
+if [ -n "$CUR" ] && [ "$LAST" = "$CUR" ]; then
+  exit 0   # 无新改动，静默跳过
 fi
 
-echo "=== 检测到新 commit $(git rev-parse --short HEAD 2>/dev/null)，开始发布 ==="
+# 只有文档/配置变化（.md/.txt/.gitignore 等）时不发布，仅推进标记
+if [ -n "$LAST" ]; then
+  CODE_FILES=$(git diff --name-only "$LAST" "$CUR" 2>/dev/null | grep -vE '\.(md|txt)$' | grep -vE '^(\.gitignore|\.published-commit)$' | grep -v '^$')
+  if [ -z "$CODE_FILES" ]; then
+    echo "$CUR" > "$MARK"
+    exit 0
+  fi
+fi
+
+echo "=== 检测到代码变更 $(git rev-parse --short HEAD 2>/dev/null)，开始发布 ==="
 
 # 停掉运行中的 app（避免占用 bundle）
 for pid in $(pgrep -f 'Voice Lab.app/Contents/MacOS/Lab' 2>/dev/null); do kill -9 "$pid" 2>/dev/null; done
