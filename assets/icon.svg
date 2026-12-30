@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Matr1X Voice Lab">
+  <defs>
+    <radialGradient id="glow" cx="0.72" cy="0.06" r="1.02">
+      <stop offset="0" stop-color="#2c2418"/>
+      <stop offset="0.42" stop-color="#18181a"/>
+      <stop offset="1" stop-color="#111112"/>
+    </radialGradient>
+  </defs>
+  <!-- graphite plate -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#glow)"/>
+  <rect x="65" y="65" width="894" height="894" rx="199" fill="none" stroke="#E5C384" stroke-opacity="0.14" stroke-width="2"/>
+  <!-- M1X master mark, ink box 360 wide, centred at (512, 512); stroke 5.6 for icon scale -->
+  <g transform="translate(178.61 247.49) scale(4.6693)">
+    <path d="M35.575703 87L41 25L65 50M107.424297 87L102 25L79 49M79 62L103 87M65 63L42 87" fill="none" stroke="#E5C384" stroke-width="5.6" stroke-linejoin="bevel" stroke-linecap="butt"/>
+    <path d="M58 33L69 22H76V85L70 91H67V35L62 40H58Z" fill="#FFE0A0"/>
+  </g>
+  <!-- signal bars: 4 per side, width 8.0, on the mark's baseline, 5° parallel to the splayed M legs (mirrored); gap 3.0 units; heights L 48/37/24/13, R 44/35/26/15 -->
+  <g fill="#E5C384">
+    <path d="M280.3 653.7L317.6 653.7L337.3 429.6L299.9 429.6Z"/>
+    <path d="M228.9 653.7L266.3 653.7L281.4 480.9L244.0 480.9Z"/>
+    <path d="M177.6 653.7L214.9 653.7L224.7 541.6L187.4 541.6Z"/>
+    <path d="M126.2 653.7L163.6 653.7L168.9 593.0L131.5 593.0Z"/>
+    <path d="M706.4 653.7L743.7 653.7L725.7 448.3L688.4 448.3Z"/>
+    <path d="M757.7 653.7L795.1 653.7L780.8 490.3L743.4 490.3Z"/>
+    <path d="M809.1 653.7L846.4 653.7L835.8 532.3L798.5 532.3Z"/>
+    <path d="M860.4 653.7L897.8 653.7L891.7 583.7L854.3 583.7Z"/>
+  </g>
+</svg>

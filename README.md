@@ -1,6 +1,6 @@
 # Matr1X Voice Lab 2.1.0 · 测试版
 
-`./build.sh` 从 1.0.1 `../build/out/Matr1X Voice Lab.app` 克隆独立 runtime、模型和图标，移除网页和 HTTP 服务，替换入口并本机签名。需要本机签名配置；运行时不需要旧版。构建前退出原生测试版。输出 `out/Matr1X Voice Lab.app`，不替换已安装应用。
+`./build.sh` 从 `base/Matr1X Voice Lab.app` 克隆独立 runtime、ffmpeg 和依赖（**不含模型与旧网页**；旧 1.x `build/` 已删），拷入 `assets/Lab.icns`、引擎模块并替换入口，本机签名。需要本机签名配置。构建前退出原生测试版。输出 `out/Matr1X Voice Lab.app`，不替换已安装应用。
 
 - `Native.swift` SwiftUI 窗口；`Session.swift` 管理录音、整段复核、回放、纠错、标点与自定义规则。`Audio.swift` AVAudioEngine 采集，单声道 16 kHz、最长 120 秒，停顿或强制切分。
 - `Core.swift` 通过 Pipe 写 JSON 行 + WAV 字节，按换行读取响应。`engine.py` 不监听端口，复用上一级 Lab 的识别与纠错模块。`--check` 仅用于开发者提供的合成测试文件，不在录音时运行。

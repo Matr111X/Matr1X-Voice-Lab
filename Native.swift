@@ -72,7 +72,7 @@ struct Desk:View {
  }
  var header:some View {
   HStack(spacing:12){
-   Button{tab=0;s.levels=[]}label:{
+   Button{tab=0;s.reset()}label:{
     HStack(spacing:12){
      Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:36,height:36).clipShape(RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).strokeBorder(gold.opacity(0.45)))
      Text("Matr1X Voice Lab").font(.system(size:19,weight:.bold)).foregroundStyle(.white)
