@@ -23,7 +23,7 @@ extension Notification.Name { static let resetWave=Notification.Name("lab.resetW
   Window("Matr1X Voice Lab",id:"lab"){
    Desk().focusEffectDisabled().preferredColorScheme(.dark).tint(gold)
   }
-  .defaultSize(width:1080,height:745)
+  .defaultSize(width:880,height:620)
   .windowStyle(.hiddenTitleBar)
   MenuBarExtra { LabMenu() } label: {
    Image(nsImage:menubarIcon())
@@ -61,7 +61,7 @@ struct Desk:View {
    Divider().overlay(Color.white.opacity(0.07))
    content
   }
-  .frame(minWidth:980,minHeight:640).background(bgMain)
+  .frame(minWidth:760,minHeight:540).background(bgMain)
   .animation(.easeInOut(duration:0.18),value:tab)
   .onReceive(NotificationCenter.default.publisher(for:.resetWave)){_ in s.levels=[] }
   .onAppear{mm.check()}
@@ -75,8 +75,8 @@ struct Desk:View {
       Image(nsImage:logoWhite()).resizable().frame(width:20,height:20)
      }.frame(width:30,height:30).overlay(RoundedRectangle(cornerRadius:7).strokeBorder(Color.white.opacity(0.07)))
      VStack(alignment:.leading,spacing:1){
-      Text("Matr1X").font(.system(size:15,weight:.bold,design:.rounded)).foregroundStyle(.white)
-      Text("Voice Lab").font(.system(size:12,weight:.medium,design:.rounded)).foregroundStyle(gold)
+      Text("Matr1X").font(.system(size:14,weight:.bold,design:.rounded)).foregroundStyle(.white)
+      Text("Voice Lab").font(.system(size:11,weight:.medium,design:.rounded)).foregroundStyle(gold)
      }
     }.contentShape(Rectangle())
    }.buttonStyle(.plain)
@@ -91,7 +91,7 @@ struct Desk:View {
    .padding(.horizontal,8).padding(.vertical,10)
    Spacer(minLength:0)
   }
-  .frame(width:180)
+  .frame(width:150)
   .background(Color(red:0.093,green:0.093,blue:0.093))
  }
  func navItem(_ t:String,_ i:Int,_ icon:String)->some View {
@@ -109,7 +109,7 @@ struct Desk:View {
  }
  @ViewBuilder var content:some View {
   if tab == 0 {
-   studio
+   studio.frame(maxWidth:720).frame(maxWidth:.infinity)
   } else {
    ScrollView{
     Group{if tab==1 {rules}else if tab==2 {diagnostics}else{settings}}
@@ -201,7 +201,7 @@ struct Desk:View {
      Text(s.recording ? "停止录音":"开始录音").font(.system(size:18,weight:.medium)).foregroundStyle(.white).padding(.top,14)
     }.contentShape(Rectangle())
    }.buttonStyle(.plain).disabled(s.busy && !s.recording).onHover{hoverMic=$0}
-   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity,alignment:.center).padding(.horizontal,32).padding(.top,22)
+   Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity).frame(minHeight:50,maxHeight:90).padding(.horizontal,32).padding(.top,22)
    Text(String(format:"%02d:%02d.%d s",Int(s.seconds)/60,Int(s.seconds)%60,Int(s.seconds*10)%10)).monospacedDigit().font(.system(size:17)).foregroundStyle(Color(white:0.55)).padding(.top,14)
    Spacer(minLength:0)
    HStack(spacing:16){
@@ -375,22 +375,29 @@ struct Waveform:View {
  let levels:[Double]
  let recording:Bool
  var body:some View {
-  HStack(spacing:8){
-   ForEach(0..<49,id:\.self){i in
-    RoundedRectangle(cornerRadius:6).fill(gold.opacity(recording || !levels.isEmpty ? 1.0:0.35)).frame(width:12,height:barH(i))
-   }
+  GeometryReader{geo in
+   let n=49
+   let sp:CGFloat=3
+   let barW=max(CGFloat(2.5),(geo.size.width-CGFloat(n-1)*sp)/CGFloat(n))
+   let maxH=geo.size.height
+   HStack(spacing:sp){
+    ForEach(0..<n,id:\.self){i in
+     RoundedRectangle(cornerRadius:barW/2)
+      .fill(gold.opacity(recording || !levels.isEmpty ? 1.0:0.35))
+      .frame(width:barW,height:barH(i,maxH))
+    }
+   }.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.center)
   }
-  .frame(height:90)
  }
- func barH(_ i:Int)->CGFloat {
+ func barH(_ i:Int,_ maxH:CGFloat)->CGFloat {
   let n=49
   let diamond=0.06+0.94*pow(0.85,abs(Double(i)-Double(n-1)/2))
-  if levels.isEmpty { return max(4,CGFloat(diamond)*90) }
+  if levels.isEmpty { return max(4,CGFloat(diamond)*maxH) }
   if levels.count < n {
-   if i < levels.count { return max(4,CGFloat(levels[i])*90) }
-   if recording { return max(4,CGFloat(diamond)*90) }
-   return 12
+   if i < levels.count { return max(4,CGFloat(levels[i])*maxH) }
+   if recording { return max(4,CGFloat(diamond)*maxH) }
+   return maxH*0.12
   }
-  return max(4,CGFloat(levels[levels.count-n+i])*90)
+  return max(4,CGFloat(levels[levels.count-n+i])*maxH)
  }
 }
