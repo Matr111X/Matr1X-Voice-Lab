@@ -73,9 +73,12 @@ struct Desk:View {
  var header:some View {
   HStack(spacing:12){
    Button{tab=0;s.reset()}label:{
-    HStack(spacing:12){
-     Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:36,height:36).clipShape(RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).strokeBorder(gold.opacity(0.45)))
-     Text("Matr1X Voice Lab").font(.system(size:19,weight:.bold)).foregroundStyle(.white)
+    HStack(spacing:10){
+     Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:28,height:28).clipShape(RoundedRectangle(cornerRadius:7))
+     HStack(spacing:0){
+      Text("Matr1X").font(.system(size:17,weight:.bold)).foregroundStyle(gold)
+      Text(" Voice Lab").font(.system(size:17,weight:.regular)).foregroundStyle(.white)
+     }
     }.contentShape(Rectangle())
    }.buttonStyle(.plain)
    Spacer()
