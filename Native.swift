@@ -46,6 +46,10 @@ struct Desk:View {
  @LocalState var from=""
  @LocalState var to=""
  @LocalState var apiPage=false
+ @LocalState var hoverMic=false
+ @LocalState var hoverTest=false
+ @LocalState var hoverCopy=false
+ @LocalState var hoverIcon:Int = -1
  var title:String {["转写","替换规则","诊断","设置"][tab]}
  var body:some View {
   ZStack{
@@ -101,9 +105,10 @@ struct Desk:View {
  func iconBtn(_ icon:String,_ t:Int)->some View {
   Button{tab=t}label:{Image(systemName:icon).font(.system(size:17)).frame(width:42,height:42).contentShape(Rectangle())}
    .buttonStyle(.plain)
-   .foregroundStyle(tab==t ? gold:Color(white:0.69))
-   .background(tab==t ? gold.opacity(0.14):Color(white:0.11),in:RoundedRectangle(cornerRadius:10))
-   .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(tab==t ? gold.opacity(0.4):Color(white:0.16)))
+   .foregroundStyle(tab==t || hoverIcon==t ? gold:Color(white:0.69))
+   .background(tab==t ? gold.opacity(0.14):(hoverIcon==t ? gold.opacity(0.09):Color(white:0.11)),in:RoundedRectangle(cornerRadius:10))
+   .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(tab==t ? gold.opacity(0.4):(hoverIcon==t ? gold.opacity(0.32):Color(white:0.16))))
+   .onHover{hov in hoverIcon = hov ? t : -1}
  }
  func groupCard(_ title:String,@ViewBuilder _ c:()->some View)->some View {
   VStack(alignment:.leading,spacing:0){
@@ -156,22 +161,24 @@ struct Desk:View {
    } else {
    Spacer(minLength:0)
    Button{if s.recording{s.stop()}else{s.start()}}label:{
-    ZStack{
-     Circle().fill(gold.opacity(0.22)).frame(width:104,height:104).blur(radius:15)
-     Circle().fill(s.recording ? Color.red:gold).frame(width:70,height:70)
-     Image(systemName:s.recording ? "stop.fill":"mic.fill").font(.system(size:28,weight:.medium)).foregroundStyle(.black)
-    }
-    .contentShape(Circle())
-   }.buttonStyle(.plain).disabled(s.busy && !s.recording)
-   Text(s.recording ? "停止录音":"开始录音").font(.system(size:18,weight:.medium)).foregroundStyle(.white).padding(.top,14)
+    VStack(spacing:0){
+     ZStack{
+      Circle().fill(gold.opacity(hoverMic ? 0.36:0.22)).frame(width:104,height:104).blur(radius:15)
+      Circle().fill(s.recording ? Color.red:gold).frame(width:70,height:70)
+      Image(systemName:s.recording ? "stop.fill":"mic.fill").font(.system(size:28,weight:.medium)).foregroundStyle(.black)
+     }
+     .contentShape(Circle())
+     Text(s.recording ? "停止录音":"开始录音").font(.system(size:18,weight:.medium)).foregroundStyle(.white).padding(.top,14)
+    }.contentShape(Rectangle())
+   }.buttonStyle(.plain).disabled(s.busy && !s.recording).onHover{hoverMic=$0}
    Waveform(levels:s.levels, recording:s.recording).frame(maxWidth:.infinity,alignment:.center).padding(.horizontal,32).padding(.top,22)
    Text(String(format:"%02d:%02d.%d s",Int(s.seconds)/60,Int(s.seconds)%60,Int(s.seconds*10)%10)).monospacedDigit().font(.system(size:17)).foregroundStyle(Color(white:0.55)).padding(.top,14)
    Spacer(minLength:0)
    HStack(spacing:16){
-    VStack(alignment:.leading,spacing:0){HStack{Text("识别原文").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.75));Spacer();Button("测试本句"){s.process(requestCloud:true)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(Color(white:0.45)).disabled(s.busy || s.raw.isEmpty || s.mode=="off")}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));TextEditor(text:Binding(get:{s.raw},set:{s.edit($0)})).font(.system(size:18)).scrollContentBackground(.hidden).disabled(s.busy).padding(.horizontal,12).padding(.bottom,10).frame(maxWidth:.infinity,maxHeight:.infinity)}
+    VStack(alignment:.leading,spacing:0){HStack{Text("识别原文").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.75));Spacer();Button("测试本句"){s.process(requestCloud:true)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(hoverTest ? gold:Color(white:0.62)).disabled(s.busy || s.raw.isEmpty || s.mode=="off").onHover{hoverTest=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));TextEditor(text:Binding(get:{s.raw},set:{s.edit($0)})).font(.system(size:18)).scrollContentBackground(.hidden).disabled(s.busy).padding(.horizontal,12).padding(.bottom,10).frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.raw.isEmpty{Text("录音后显示识别文本").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
      .background(panelL,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(Color.white.opacity(0.06)))
-    VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(Color(white:0.5)).disabled(s.output.isEmpty)}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:18)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity)}
-     .background(panelR,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(goldEdge))
+    VStack(alignment:.leading,spacing:0){HStack{Text("最终输出").font(.system(size:14,weight:.medium)).foregroundStyle(Color(white:0.85));Spacer();Button("复制结果"){copyText(s.output)}.buttonStyle(.plain).font(.system(size:13)).foregroundStyle(hoverCopy ? gold:Color(white:0.62)).disabled(s.output.isEmpty).onHover{hoverCopy=$0}}.padding(.horizontal,16).padding(.vertical,10);Divider().overlay(Color.white.opacity(0.08));ScrollView{Text(s.output).font(.system(size:18)).foregroundStyle(.white).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).padding(.bottom,10)}.frame(maxWidth:.infinity,maxHeight:.infinity).overlay(alignment:.topLeading){if s.output.isEmpty{Text("处理后在此显示最终结果").font(.system(size:14)).foregroundStyle(Color(white:0.28)).padding(.top,6).padding(.leading,15).allowsHitTesting(false)}}}
+     .background(panelL,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).strokeBorder(s.output.isEmpty ? Color.white.opacity(0.06):goldEdge))
    }.frame(height:150).padding(.horizontal,32).padding(.bottom,24)
    }
   }
@@ -340,7 +347,7 @@ struct Waveform:View {
  var body:some View {
   HStack(spacing:8){
    ForEach(0..<49,id:\.self){i in
-    RoundedRectangle(cornerRadius:6).fill(gold).frame(width:12,height:barH(i))
+    RoundedRectangle(cornerRadius:6).fill(gold.opacity(recording || !levels.isEmpty ? 1.0:0.35)).frame(width:12,height:barH(i))
    }
   }
   .frame(height:90)
