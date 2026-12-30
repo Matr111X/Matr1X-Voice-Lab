@@ -26,7 +26,7 @@ macOS 本地中英文语音听写 —— 快、准，中英混合不翻译。
 
 ## 📦 安装
 
-从 [Releases](https://github.com/Matr111X/Matr1X-Voice-Lab/releases) 下载 `Matr1X.Voice.Lab.2.1.0.dmg`，拖入「应用程序」。
+从 [Releases](https://github.com/Matr111X/Matr1X-Voice-Lab/releases) 下载 `Matr1X.Voice.Lab.2.1.1.dmg`，拖入「应用程序」。
 
 首次启动会检测语音模型（约 5.3 GB），点「下载模型」自动下载解压到 `~/Models/` 模型库。国内网络可在下载界面的「下载源」切换到镜像源（ghfast.top / gh-proxy.com / 自定义前缀）。
 
